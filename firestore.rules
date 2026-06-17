@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for validating payloads and states
+    function isString(val) {
+      return val is string;
+    }
+    
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    // Rules for Tickets collection
+    match /tickets/{ticketId} {
+      allow read, write: if true;
+    }
+
+    // Rules for Clients collection
+    match /clients/{dni} {
+      allow read, write: if true;
+    }
+
+    // Rules for Visits collection
+    match /visits/{visitId} {
+      allow read, write: if true;
+    }
+
+    // Rules for Stylists collection
+    match /stylists/{stylistId} {
+      allow read, write: if true;
+    }
+
+    // Rules for Receptionists collection
+    match /receptionists/{receptionistId} {
+      allow read, write: if true;
+    }
+
+    // Rules for Services collection
+    match /services/{serviceId} {
+      allow read, write: if true;
+    }
+  }
+}

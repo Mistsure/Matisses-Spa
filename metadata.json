@@ -1,0 +1,8 @@
+{
+  "name": "Gestion de Spa y Estilistas",
+  "description": "Sistema de gestion y sincronizacion en tiempo real para salon spa, permitiendo a los estilistas registrar servicios por DNI de cliente y a recepcion consolidar pagos e historial de visitas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

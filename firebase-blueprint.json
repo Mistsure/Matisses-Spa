@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "Ticket": {
+      "title": "Ticket de servicio en atención",
+      "description": "Un ticket que representa un servicio brindado por un estilista en cola de atención.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "dni": { "type": "string" },
+        "clientName": { "type": "string" },
+        "stylist": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "price": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "checkoutId": { "type": "string" }
+      },
+      "required": ["id", "dni", "clientName", "stylist", "serviceName", "price", "timestamp", "status"]
+    },
+    "ClientProfile": {
+      "title": "Perfil de cliente recurrente",
+      "description": "Información sobre un cliente registrado por su número de identificación DNI.",
+      "type": "object",
+      "properties": {
+        "dni": { "type": "string" },
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dni", "name", "createdAt"]
+    },
+    "Visit": {
+      "title": "Visita / Transacción histórica de caja",
+      "description": "Una sesión de cobro completada por recepción con todos sus tickets agrupados de la visita.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "dni": { "type": "string" },
+        "clientName": { "type": "string" },
+        "dateTime": { "type": "string", "format": "date-time" },
+        "tickets": {
+          "type": "array",
+          "description": "Copia de los tickets de servicio asociados al flujo de atención de la visita"
+        },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Efectivo", "Tarjeta", "Yape", "Plin"] }
+      },
+      "required": ["id", "dni", "clientName", "dateTime", "tickets", "totalAmount", "paymentMethod"]
+    },
+    "Stylist": {
+      "title": "Estilista / Colaborador",
+      "description": "Perfil del estilista profesional que brinda los servicios.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "specialty": { "type": "string", "enum": ["Estilista", "Cosmiatra", "Manicurista", "Barbero", "Masajista"] },
+        "isActive": { "type": "boolean" },
+        "dni": { "type": "string" }
+      },
+      "required": ["id", "name", "specialty", "isActive", "dni"]
+    },
+    "Receptionist": {
+      "title": "Personal de Recepción / Administrador",
+      "description": "Usuario administrativo del sistema de control y caja del salón.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "username": { "type": "string" },
+        "name": { "type": "string" },
+        "password": { "type": "string" }
+      },
+      "required": ["id", "username", "name"]
+    },
+    "Service": {
+      "title": "Servicio del catálogo",
+      "description": "Definición del catálogo dinámico de servicios del salón.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" }
+      },
+      "required": ["id", "category", "name", "price"]
+    }
+  },
+  "firestore": {
+    "tickets": {
+      "schema": "Ticket",
+      "description": "Colección de tickets de atención individuales"
+    },
+    "clients": {
+      "schema": "ClientProfile",
+      "description": "Historial de clientes recurrentes registrados con DNI"
+    },
+    "visits": {
+      "schema": "Visit",
+      "description": "Visitas y operaciones de cobro completadas"
+    },
+    "stylists": {
+      "schema": "Stylist",
+      "description": "Colaboradores / Estilistas registrados en la sucursal"
+    },
+    "receptionists": {
+      "schema": "Receptionist",
+      "description": "Personal autorizado para el control administrativo de caja"
+    },
+    "services": {
+      "schema": "Service",
+      "description": "Catálogo dinámico de ofertas y precios del spa"
+    }
+  }
+}
