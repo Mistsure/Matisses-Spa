@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Sparkles, Key, User, Shield, Check, Lock, ChevronRight, UserPlus, Copy, AlertCircle } from "lucide-react";
+import { loginReceptionist, registerReceptionist, loginStylist } from "../firebase-client";
 
 interface LoginScreenProps {
   onLoginSuccess: (user: { id: string; name: string; username?: string; dni?: string; role: 'receptionist' | 'stylist'; specialty?: string }) => void;
@@ -70,20 +71,14 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     setLoading(true);
     
     try {
-      const response = await fetch("/api/receptionists/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
-      });
-      
-      const data = await response.json();
-      if (response.ok) {
-        onLoginSuccess(data.user);
+      const res = await loginReceptionist({ username, password });
+      if (res.success) {
+        onLoginSuccess(res.user);
       } else {
-        setError(data.error || "Credenciales incorrectas de recepción.");
+        setError(res.error || "Credenciales incorrectas de recepción.");
       }
     } catch (err) {
-      setError("Error de red al conectar con el servidor.");
+      setError("Error de red al conectar con la base de datos.");
     } finally {
       setLoading(false);
     }
@@ -96,29 +91,23 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     setLoading(true);
     
     try {
-      const response = await fetch("/api/receptionists/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, name, password })
-      });
-      
-      const data = await response.json();
-      if (response.ok) {
+      const res = await registerReceptionist({ username, name, password });
+      if (res.success) {
         setSuccess("Cuenta de recepción creada de forma segura.");
         // Log in immediately
         setTimeout(() => {
           onLoginSuccess({
-            id: data.receptionist.id,
-            name: data.receptionist.name,
-            username: data.receptionist.username,
+            id: res.receptionist.id,
+            name: res.receptionist.name,
+            username: res.receptionist.username,
             role: 'receptionist'
           });
         }, 1200);
       } else {
-        setError(data.error || "No se pudo crear la cuenta.");
+        setError(res.error || "No se pudo crear la cuenta.");
       }
     } catch (err) {
-      setError("Error de red. Inténtelo más tarde.");
+      setError("Error de red o de base de datos. Inténtelo más tarde.");
     } finally {
       setLoading(false);
     }
@@ -130,17 +119,11 @@ export default function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
     setLoading(true);
     
     try {
-      const response = await fetch("/api/stylists/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dni: stylistDni })
-      });
-      
-      const data = await response.json();
-      if (response.ok) {
-        onLoginSuccess(data.user);
+      const res = await loginStylist(stylistDni);
+      if (res.success) {
+        onLoginSuccess(res.user);
       } else {
-        setError(data.error || "El DNI ingresado no está registrado o el colaborador está suspendido.");
+        setError(res.error || "El DNI ingresado no está registrado o el colaborador está suspendido.");
       }
     } catch (err) {
       setError("Error al validar el DNI del estilista.");

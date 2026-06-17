@@ -21,6 +21,19 @@ import ReceptionPanel from "./components/ReceptionPanel";
 import StaffPanel from "./components/StaffPanel";
 import LoginScreen from "./components/LoginScreen";
 
+import { 
+  seedIfNeeded,
+  subscribeToSpaState,
+  addTicket,
+  removeTicket,
+  checkout,
+  toggleStylist,
+  addStylist,
+  deleteStylist,
+  addService,
+  removeService
+} from "./firebase-client";
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<{ id: string; name: string; username?: string; dni?: string; role: 'receptionist' | 'stylist'; specialty?: string } | null>(null);
   const [activeTab, setActiveTab] = useState<'reception' | 'stylist' | 'config'>('reception');
@@ -68,40 +81,28 @@ export default function App() {
   const [lastSyncTime, setLastSyncTime] = useState<Date>(new Date());
   const [serverOnline, setServerOnline] = useState<boolean>(true);
 
-  // Fetch full state from backend Express API
+  // Fallback indicator syncing trigger
   const fetchState = async (showSyncIndicator = false) => {
-    if (showSyncIndicator) setSyncing(true);
-    try {
-      const response = await fetch("/api/state");
-      if (response.ok) {
-        const data: SpaState = await response.json();
-        setState(data);
-        setLastSyncTime(new Date());
-        setServerOnline(true);
-      } else {
-        console.error("Failed to load state from API");
-        setServerOnline(false);
-      }
-    } catch (err) {
-      console.error("Network error sync:", err);
-      setServerOnline(false);
-    } finally {
-      setLoading(false);
-      if (showSyncIndicator) {
-        // Soft timeout to appreciate the visual syncing feedback
-        setTimeout(() => setSyncing(false), 600);
-      }
+    if (showSyncIndicator) {
+      setSyncing(true);
+      setTimeout(() => setSyncing(false), 500);
     }
   };
 
-  // Initial load and periodic polling every 3 seconds
+  // Subscribe to real-time updates directly from Cloud Firestore
   useEffect(() => {
-    fetchState();
-    const interval = setInterval(() => {
-      fetchState(true); // show mild flashing syncing indicator in background
-    }, 3000);
+    // Soft bootstrap on load to populate database catalogs with defaults if empty
+    seedIfNeeded().catch(err => console.error("Initialization seeding failed:", err));
 
-    return () => clearInterval(interval);
+    setLoading(true);
+    const unsubscribe = subscribeToSpaState((updatedState) => {
+      setState(updatedState);
+      setLastSyncTime(new Date());
+      setServerOnline(true);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   // Action callbacks
@@ -114,78 +115,34 @@ export default function App() {
     serviceName: string;
     price: number;
   }): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/tickets", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(ticketData)
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const ok = await addTicket(ticketData);
+    setSyncing(false);
+    return ok;
   };
 
   // Ticket deletions from pending session (Reception/Caja)
   const handleRemoveTicket = async (id: string): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/tickets/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id })
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const ok = await removeTicket(id);
+    setSyncing(false);
+    return ok;
   };
 
   // Final Checkout (Cierre y Cobro de Caja)
   const handleCheckout = async (dni: string, paymentMethod: 'Efectivo' | 'Tarjeta' | 'Yape' | 'Plin'): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dni, paymentMethod })
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const ok = await checkout(dni, paymentMethod);
+    setSyncing(false);
+    return ok;
   };
 
   // Toggle staff active/inactive
   const handleToggleStylist = async (id: string): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/stylists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "toggle", id })
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const ok = await toggleStylist(id);
+    setSyncing(false);
+    return ok;
   };
 
   // Add new staff member
@@ -194,76 +151,34 @@ export default function App() {
     specialty: 'Estilista' | 'Cosmiatra' | 'Manicurista' | 'Barbero' | 'Masajista',
     dni: string
   ): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/stylists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, specialty, dni })
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const res = await addStylist({ name, specialty, dni });
+    setSyncing(false);
+    return res.success;
   };
 
   // Delete staff member
   const handleDeleteStylist = async (id: string): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/stylists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete", id })
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const ok = await deleteStylist(id);
+    setSyncing(false);
+    return ok;
   };
 
   // Add new service preset
   const handleAddService = async (category: string, name: string, price: number): Promise<boolean> => {
-    try {
-      const response = await fetch("/api/services", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category, name, price })
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const res = await addService(category, name, price);
+    setSyncing(false);
+    return res.success;
   };
 
   // Remove service preset
   const handleRemoveService = async (id: string): Promise<boolean> => {
-    try {
-      const response = await fetch(`/api/services/${id}`, {
-        method: "DELETE"
-      });
-      if (response.ok) {
-        await fetchState();
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.error(err);
-      return false;
-    }
+    setSyncing(true);
+    const ok = await removeService(id);
+    setSyncing(false);
+    return ok;
   };
 
   if (!currentUser) {
